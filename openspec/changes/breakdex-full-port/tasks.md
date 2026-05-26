@@ -69,11 +69,11 @@
 
 ## 5. State Machines
 
-- [ ] 5.1 Implement generic Machine<S, E> sealed class with pure transition function
-- [ ] 5.2 Implement StateMachineController with reactive StateFlow
-- [ ] 5.3 Implement BattleMachine (idle/ready/active/scoring/results with timer + scoring)
-- [ ] 5.4 Implement MoveDetailMachine (full CRUD lifecycle with rename/delete/save states)
-- [ ] 5.5 Implement LoadingStateMachine (idle/loading/downloading/ready/timeout/error/retrying)
+- [x] 5.1 Implement generic Machine<S, E> sealed class with pure transition function
+- [x] 5.2 Implement StateMachineController with reactive StateFlow
+- [x] 5.3 Implement BattleMachine (idle/ready/active/scoring/results with timer + scoring)
+- [x] 5.4 Implement MoveDetailMachine (full CRUD lifecycle with rename/delete/save states)
+- [x] 5.5 Implement LoadingStateMachine (idle/loading/downloading/ready/timeout/error/retrying)
 
 ## 6. Screen Implementation
 
@@ -97,30 +97,30 @@
 
 ## 7. Shared Widgets
 
-- [ ] 7.1 Implement CelebrationOverlay (confetti + checkmark animation)
-- [ ] 7.2 Implement VideoPickerSheet (camera, library, files options)
-- [ ] 7.3 Implement BottomNavShell (containing tab navigator)
-- [ ] 7.4 Implement PrimaryButton, SecondaryButton, GhostButton
-- [ ] 7.5 Implement Pressable (ripple + scale animation wrapper)
-- [ ] 7.6 Implement ActionTile (icon + title + subtitle + chevron)
-- [ ] 7.7 Implement StatePill with animations
-- [ ] 7.8 Implement WipBadge
-- [ ] 7.9 Implement ColorSettingTile
-- [ ] 7.10 Implement SettingsListGroup
-- [ ] 7.11 Implement SettingsGearButton
-- [ ] 7.12 Implement LoadingStateWidget
-- [ ] 7.13 Implement SyncProgressBar
-- [ ] 7.14 Implement Scene3DView (3D skeleton container)
-- [ ] 7.15 Implement ProvenanceTrailWidget
-- [ ] 7.16 Implement SourceOriginBadge
-- [ ] 7.17 Implement MovePhotosSection
-- [ ] 7.18 Implement NotesSection
-- [ ] 7.19 Implement ComboStepLine
-- [ ] 7.20 Implement TimelineNode
-- [ ] 7.21 Implement ReviewCard (video + move info + assess/rate stages)
-- [ ] 7.22 Implement DeckCard, CreateDeckSheet
-- [ ] 7.23 Implement MasteryPrescreen
-- [ ] 7.24 Implement AppSegmentedControl
+- [x] 7.1 Implement CelebrationOverlay (confetti + checkmark animation)
+- [x] 7.2 Implement VideoPickerSheet (camera, library, files options)
+- [x] 7.3 Implement BottomNavShell (containing tab navigator)
+- [x] 7.4 Implement PrimaryButton, SecondaryButton, GhostButton
+- [x] 7.5 Implement Pressable (ripple + scale animation wrapper)
+- [x] 7.6 Implement ActionTile (icon + title + subtitle + chevron)
+- [x] 7.7 Implement StatePill with animations
+- [x] 7.8 Implement WipBadge
+- [x] 7.9 Implement ColorSettingTile
+- [x] 7.10 Implement SettingsListGroup
+- [x] 7.11 Implement SettingsGearButton
+- [x] 7.12 Implement LoadingStateWidget
+- [x] 7.13 Implement SyncProgressBar
+- [x] 7.14 Implement Scene3DView (3D skeleton container)
+- [x] 7.15 Implement ProvenanceTrailWidget
+- [x] 7.16 Implement SourceOriginBadge
+- [x] 7.17 Implement MovePhotosSection
+- [x] 7.18 Implement NotesSection
+- [x] 7.19 Implement ComboStepLine
+- [x] 7.20 Implement TimelineNode
+- [x] 7.21 Implement ReviewCard (video + move info + assess/rate stages)
+- [x] 7.22 Implement DeckCard, CreateDeckSheet
+- [x] 7.23 Implement MasteryPrescreen
+- [x] 7.24 Implement AppSegmentedControl
 
 ## 8. Design System Expansion
 
