@@ -1,0 +1,268 @@
+-- Breakdex core schema v1
+-- SQLDelight generates type-safe Kotlin APIs from these SQL statements.
+
+CREATE TABLE moves (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    learning_state TEXT NOT NULL DEFAULT 'NEW',
+    category TEXT NOT NULL DEFAULT 'default',
+    video_path TEXT,
+    original_video_name TEXT,
+    notes TEXT,
+    image_paths TEXT,
+    content_hash TEXT,
+    move_count INTEGER NOT NULL DEFAULT 4,
+    archived_at INTEGER,
+    archive_reason TEXT,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE combos (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    notes TEXT,
+    active_video_path TEXT,
+    content_hash TEXT,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE combo_moves (
+    id TEXT NOT NULL PRIMARY KEY,
+    combo_id TEXT NOT NULL REFERENCES combos(id) ON DELETE CASCADE,
+    move_id TEXT NOT NULL REFERENCES moves(id) ON DELETE CASCADE,
+    sequence_index INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE fsrs_cards (
+    entity_id TEXT NOT NULL,
+    entity_type TEXT NOT NULL DEFAULT 'move',
+    stability REAL NOT NULL DEFAULT 0.0,
+    difficulty REAL NOT NULL DEFAULT 0.0,
+    due INTEGER NOT NULL,
+    last_review INTEGER,
+    reps INTEGER NOT NULL DEFAULT 0,
+    lapses INTEGER NOT NULL DEFAULT 0,
+    fsrs_state INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (entity_id, entity_type)
+);
+
+CREATE TABLE reviews (
+    id TEXT NOT NULL PRIMARY KEY,
+    rating TEXT NOT NULL,
+    review_type TEXT NOT NULL,
+    move_id TEXT REFERENCES moves(id) ON DELETE SET NULL,
+    combo_id TEXT REFERENCES combos(id) ON DELETE SET NULL,
+    entity_id_snapshot TEXT,
+    entity_type TEXT,
+    entity_display_name TEXT,
+    entity_category TEXT,
+    fsrs_pre_state INTEGER,
+    fsrs_post_state INTEGER,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE decks (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    deck_type TEXT NOT NULL DEFAULT 'smart',
+    filter_criteria TEXT,
+    session_size INTEGER NOT NULL DEFAULT 10,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE deck_moves (
+    deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+    move_id TEXT NOT NULL REFERENCES moves(id) ON DELETE CASCADE,
+    PRIMARY KEY (deck_id, move_id)
+);
+
+CREATE TABLE sets (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    learning_state TEXT NOT NULL DEFAULT 'NEW',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE set_items (
+    id TEXT NOT NULL PRIMARY KEY,
+    set_id TEXT NOT NULL REFERENCES sets(id) ON DELETE CASCADE,
+    item_type TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0
+);
+
+-- Queries: Moves
+getAllMoves:
+SELECT * FROM moves WHERE archived_at IS NULL ORDER BY created_at DESC;
+
+getMoveById:
+SELECT * FROM moves WHERE id = ?;
+
+getMovesByCategory:
+SELECT * FROM moves WHERE category = ? AND archived_at IS NULL ORDER BY created_at DESC;
+
+getAllCategories:
+SELECT DISTINCT category FROM moves WHERE archived_at IS NULL ORDER BY category;
+
+insertMove:
+INSERT INTO moves (id, name, learning_state, category, video_path, original_video_name, notes, image_paths, content_hash, move_count, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMove:
+UPDATE moves SET name = ?, learning_state = ?, category = ?, video_path = ?, original_video_name = ?, notes = ?, image_paths = ?, content_hash = ?, move_count = ?, archived_at = ?, archive_reason = ?
+WHERE id = ?;
+
+deleteMove:
+DELETE FROM moves WHERE id = ?;
+
+searchMoves:
+SELECT * FROM moves WHERE name LIKE '%' || ? || '%' AND archived_at IS NULL ORDER BY created_at DESC;
+
+countAllMoves:
+SELECT COUNT(*) FROM moves WHERE archived_at IS NULL;
+
+-- Queries: Combos
+getAllCombos:
+SELECT * FROM combos ORDER BY created_at DESC;
+
+getComboById:
+SELECT * FROM combos WHERE id = ?;
+
+getComboMoves:
+SELECT cm.*, m.name AS move_name, m.learning_state AS move_state, m.category AS move_category
+FROM combo_moves cm
+JOIN moves m ON cm.move_id = m.id
+WHERE cm.combo_id = ?
+ORDER BY cm.sequence_index;
+
+insertCombo:
+INSERT INTO combos (id, name, notes, active_video_path, content_hash, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateCombo:
+UPDATE combos SET name = ?, notes = ?, active_video_path = ?, content_hash = ?
+WHERE id = ?;
+
+deleteCombo:
+DELETE FROM combos WHERE id = ?;
+
+insertComboMove:
+INSERT INTO combo_moves (id, combo_id, move_id, sequence_index)
+VALUES (?, ?, ?, ?);
+
+deleteComboMoves:
+DELETE FROM combo_moves WHERE combo_id = ?;
+
+-- Queries: FSRS Cards
+getFsrsCard:
+SELECT * FROM fsrs_cards WHERE entity_id = ? AND entity_type = ?;
+
+getAllFsrsCards:
+SELECT * FROM fsrs_cards;
+
+getDueCards:
+SELECT fc.*, m.id AS move_id_fk, m.name AS move_name, m.learning_state, m.category, m.video_path, m.original_video_name
+FROM fsrs_cards fc
+LEFT JOIN moves m ON fc.entity_id = m.id AND fc.entity_type = 'move'
+WHERE fc.due <= ?
+ORDER BY fc.due ASC;
+
+getDueCardsByCategory:
+SELECT fc.*, m.id AS move_id_fk, m.name AS move_name, m.learning_state, m.category, m.video_path, m.original_video_name
+FROM fsrs_cards fc
+LEFT JOIN moves m ON fc.entity_id = m.id AND fc.entity_type = 'move'
+WHERE fc.due <= ? AND m.category = ?
+ORDER BY fc.due ASC;
+
+getCardsByState:
+SELECT fc.*, m.id AS move_id_fk, m.name AS move_name, m.learning_state, m.category, m.video_path, m.original_video_name
+FROM fsrs_cards fc
+LEFT JOIN moves m ON fc.entity_id = m.id AND fc.entity_type = 'move'
+WHERE fc.fsrs_state = ?
+ORDER BY fc.due ASC;
+
+upsertFsrsCard:
+INSERT OR REPLACE INTO fsrs_cards (entity_id, entity_type, stability, difficulty, due, last_review, reps, lapses, fsrs_state)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: Reviews
+getReviewsByEntity:
+SELECT * FROM reviews WHERE (move_id = ? OR combo_id = ?) ORDER BY created_at DESC;
+
+getRecentReviews:
+SELECT * FROM reviews ORDER BY created_at DESC LIMIT ?;
+
+getReviewStats:
+SELECT
+    COUNT(*) AS total,
+    SUM(CASE WHEN rating = 'AGAIN' THEN 1 ELSE 0 END) AS again_count,
+    SUM(CASE WHEN rating = 'HARD' THEN 1 ELSE 0 END) AS hard_count,
+    SUM(CASE WHEN rating = 'GOOD' THEN 1 ELSE 0 END) AS good_count,
+    SUM(CASE WHEN rating = 'EASY' THEN 1 ELSE 0 END) AS easy_count
+FROM reviews;
+
+insertReview:
+INSERT INTO reviews (id, rating, review_type, move_id, combo_id, entity_id_snapshot, entity_type, entity_display_name, entity_category, fsrs_pre_state, fsrs_post_state, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Queries: Decks
+getAllDecks:
+SELECT * FROM decks ORDER BY created_at DESC;
+
+getDeckById:
+SELECT * FROM decks WHERE id = ?;
+
+getDeckMoves:
+SELECT dm.*, m.name AS move_name, m.learning_state, m.category, m.video_path
+FROM deck_moves dm
+JOIN moves m ON dm.move_id = m.id
+WHERE dm.deck_id = ?
+ORDER BY m.created_at DESC;
+
+insertDeck:
+INSERT INTO decks (id, name, deck_type, filter_criteria, session_size, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteDeck:
+DELETE FROM decks WHERE id = ?;
+
+insertDeckMove:
+INSERT OR IGNORE INTO deck_moves (deck_id, move_id)
+VALUES (?, ?);
+
+removeDeckMove:
+DELETE FROM deck_moves WHERE deck_id = ? AND move_id = ?;
+
+-- Queries: Sets
+getAllSets:
+SELECT * FROM sets ORDER BY updated_at DESC;
+
+getSetById:
+SELECT * FROM sets WHERE id = ?;
+
+getSetItems:
+SELECT si.*, m.name AS item_name
+FROM set_items si
+LEFT JOIN moves m ON si.item_type = 'move' AND si.item_id = m.id
+WHERE si.set_id = ?
+ORDER BY si.position;
+
+insertSet:
+INSERT INTO sets (id, name, description, learning_state, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateSet:
+UPDATE sets SET name = ?, description = ?, learning_state = ?, updated_at = ?
+WHERE id = ?;
+
+deleteSet:
+DELETE FROM sets WHERE id = ?;
+
+insertSetItem:
+INSERT INTO set_items (id, set_id, item_type, item_id, position)
+VALUES (?, ?, ?, ?, ?);
+
+deleteSetItems:
+DELETE FROM set_items WHERE set_id = ?;

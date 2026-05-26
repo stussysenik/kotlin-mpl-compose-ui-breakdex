@@ -1,0 +1,15 @@
+schema: spec-driven
+
+context: |
+  Tech stack: Kotlin Multiplatform, Compose Multiplatform 1.7.1, Material3
+  Build: Gradle 8.9, Kotlin 2.1.0, AGP 8.7.3
+  Navigation: Voyager 1.1.0-beta03 (TabNavigator)
+  DI: Koin 4.0.0
+  Persistence: SQLDelight 2.0.2 (AndroidSqliteDriver/NativeSqliteDriver)
+  Networking: Ktor 3.0.1 (OkHttp/Darwin engines)
+  Async: Kotlinx Coroutines 1.9.0, StateFlow
+  Scheduling: FSRS-5 (pure Kotlin), desired retention 0.85
+  Platforms: Android (minSdk 26, JVM 17), iOS (arm64/x64/simulatorArm64)
+  Design: iA Writer minimalism, warm paper/ink colors, editorial typography
+  Architecture: DOP (Data-Oriented Programming), immutable data classes, UI = f(state)
+  Domain: Breakdance training, spaced repetition motor skill learning

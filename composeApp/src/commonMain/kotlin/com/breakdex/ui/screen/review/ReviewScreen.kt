@@ -1,0 +1,234 @@
+package com.breakdex.ui.screen.review
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.breakdex.data.BreakdexRepository
+import com.breakdex.design.*
+import com.breakdex.domain.fsrs.FsrsScheduler
+import com.breakdex.domain.model.*
+import com.breakdex.ui.component.*
+import com.benasher44.uuid.uuid4
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import org.koin.compose.koinInject
+
+@Composable
+fun ReviewScreen() {
+    val repository = koinInject<BreakdexRepository>()
+    val scheduler = koinInject<FsrsScheduler>()
+    val scope = rememberCoroutineScope()
+
+    var sessionActive by remember { mutableStateOf(false) }
+    var items by remember { mutableStateOf<List<ReviewableItemWithCard>>(emptyList()) }
+    var currentIndex by remember { mutableStateOf(0) }
+    var completed by remember { mutableStateOf(false) }
+    var assessmentVisible by remember { mutableStateOf(false) }
+    var intervals by remember { mutableStateOf<Map<ReviewRating, String>?>(null) }
+
+    val dueCards by repository.getDueCards().collectAsState(initial = emptyList())
+    val reviewItems = remember(dueCards) { dueCards.map { it.toReviewableItem } }
+
+    LaunchedEffect(Unit) {
+        items = reviewItems.shuffled().take(20)
+    }
+
+    LaunchedEffect(currentIndex) {
+        if (items.isNotEmpty() && currentIndex < items.size) {
+            val item = items[currentIndex]
+            try {
+                val card = repository.ensureCard(item.item.entityId, item.item.entityType)
+                val previews = scheduler.previewIntervals(card)
+                intervals = previews.mapValues { (_, days) -> formatInterval(days) }
+            } catch (_: Exception) {
+                intervals = null
+            }
+        }
+    }
+
+    if (!sessionActive) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = BreakSpacing.screen.dp,
+                end = BreakSpacing.screen.dp,
+                top = BreakSpacing.xxl.dp,
+                bottom = BreakSpacing.xxl.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BreakSpacing.md.dp)
+        ) {
+            item {
+                Text(
+                    "Drill",
+                    style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold)
+                )
+                Spacer(Modifier.height(BreakSpacing.xs.dp))
+                Text(
+                    "${reviewItems.size} cards due for review",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
+
+            if (reviewItems.isEmpty()) {
+                item {
+                    EmptyState(
+                        icon = {
+                            Icon(
+                                Icons.Rounded.CheckCircle, null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                modifier = Modifier.size(56.dp)
+                            )
+                        },
+                        title = "All caught up",
+                        subtitle = "No cards due right now. Check back later."
+                    )
+                }
+            } else {
+                item {
+                    PrimaryButton(
+                        label = "Start Session",
+                        onClick = {
+                            items = reviewItems.shuffled().take(20)
+                            currentIndex = 0
+                            completed = false
+                            assessmentVisible = false
+                            sessionActive = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    } else if (completed) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(BreakSpacing.screen.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(64.dp),
+                color = BreakColors.actionGood.copy(alpha = 0.10f),
+                modifier = Modifier.size(96.dp)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Check, null, tint = BreakColors.actionGood, modifier = Modifier.size(48.dp))
+                }
+            }
+            Spacer(Modifier.height(BreakSpacing.lg.dp))
+            Text("Great work!", style = MaterialTheme.typography.headline.copy(fontWeight = FontWeight.Bold))
+            Spacer(Modifier.height(BreakSpacing.sm.dp))
+            Text("All ${items.size} cards reviewed", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+            Spacer(Modifier.height(BreakSpacing.xl.dp))
+            PrimaryButton(
+                label = "Review Again",
+                onClick = {
+                    items = reviewItems.shuffled().take(20)
+                    currentIndex = 0
+                    completed = false
+                    assessmentVisible = false
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(BreakSpacing.sm.dp))
+            TextButton(onClick = { sessionActive = false }) {
+                Text("Back to Drill", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant))
+            }
+        }
+    } else {
+        val item = items[currentIndex]
+        val colorScheme = MaterialTheme.colorScheme
+
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(horizontal = BreakSpacing.screen.dp)
+                .padding(top = BreakSpacing.lg.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LinearProgressIndicator(
+                progress = { (currentIndex + 1).toFloat() / items.size },
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = BreakColors.accent,
+                trackColor = colorScheme.surfaceVariant
+            )
+            Spacer(Modifier.height(BreakSpacing.sm.dp))
+            Text("${currentIndex + 1} / ${items.size}",
+                style = MaterialTheme.typography.labelMedium.copy(color = colorScheme.onSurfaceVariant))
+
+            Spacer(Modifier.weight(1f))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f).weight(4f),
+                shape = RoundedCornerShape(BreakRadius.lg),
+                color = colorScheme.surfaceVariant,
+                tonalElevation = 0.dp,
+                shadowElevation = 2.dp
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            if (item.item.videoPath != null) Icons.Rounded.PlayCircle else Icons.Rounded.VideocamOff,
+                            null, tint = colorScheme.onSurfaceVariant.copy(alpha = 0.3f), modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(Modifier.height(BreakSpacing.md.dp))
+                        Text(item.item.displayName,
+                            style = MaterialTheme.typography.headline.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = colorScheme.onSurface))
+                        if (item.item.category != null) {
+                            Spacer(Modifier.height(BreakSpacing.xs.dp))
+                            Text(item.item.category!!, style = MaterialTheme.typography.bodySmall.copy(color = colorScheme.onSurfaceVariant))
+                        }
+                        Spacer(Modifier.height(BreakSpacing.sm.dp))
+                        StatePill(item.learningState)
+                    }
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            if (assessmentVisible) {
+                RatingButtonRow(
+                    onRate = { rating ->
+                        scope.launch {
+                            val entityId = item.item.entityId
+                            val entityType = item.item.entityType
+                            val result = repository.processReview(entityId, rating, entityType)
+                            repository.insertReview(Review(
+                                id = uuid4().toString(), rating = rating,
+                                reviewType = if (entityType == "combo") ReviewType.COMBO else ReviewType.MOVE,
+                                moveId = if (entityType == "move") entityId else null,
+                                comboId = if (entityType == "combo") entityId else null,
+                                entityIdSnapshot = entityId, entityType = entityType,
+                                entityDisplayName = item.item.displayName,
+                                entityCategory = item.item.category,
+                                fsrsPreState = result.preState, fsrsPostState = result.postState
+                            ))
+                            if (currentIndex < items.size - 1) { currentIndex++; assessmentVisible = false }
+                            else completed = true
+                        }
+                    },
+                    intervals = intervals,
+                    modifier = Modifier.padding(bottom = BreakSpacing.lg.dp)
+                )
+            } else {
+                Column(modifier = Modifier.padding(bottom = BreakSpacing.lg.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Watch the clip, then move to assessment.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = colorScheme.onSurfaceVariant, textAlign = TextAlign.Center))
+                    Spacer(Modifier.height(BreakSpacing.sm.dp))
+                    PrimaryButton(label = "Assess", onClick = { assessmentVisible = true }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
