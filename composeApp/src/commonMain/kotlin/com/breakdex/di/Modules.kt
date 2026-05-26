@@ -5,6 +5,9 @@ import com.breakdex.data.DriverFactory
 import com.breakdex.data.dao.*
 import com.breakdex.db.BreakdexDb
 import com.breakdex.domain.fsrs.FsrsScheduler
+import com.breakdex.domain.state.BattleMachine
+import com.breakdex.domain.state.LoadingStateMachine
+import com.breakdex.domain.state.MoveDetailMachine
 import com.breakdex.service.*
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -41,6 +44,9 @@ val appModule = module {
     single { AchievementService(get(), get(), get()) }
     single { VideoService(get(), get(), get()) }
     single { ProvenanceService(get(), get()) }
+    factory { BattleMachine() }
+    factory { MoveDetailMachine() }
+    factory { LoadingStateMachine() }
 }
 
 fun platformModule(driverFactory: DriverFactory): Module = module {
