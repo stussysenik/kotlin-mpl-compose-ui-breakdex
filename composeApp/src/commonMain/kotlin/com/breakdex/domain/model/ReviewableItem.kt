@@ -3,6 +3,7 @@ package com.breakdex.domain.model
 import kotlin.math.pow
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
+import kotlin.math.roundToInt
 
 sealed interface ReviewableItem {
     val entityId: String
@@ -80,7 +81,7 @@ data class SrsCoefficients(
         get() = when {
             stability < 1.0 -> "${(stability * 24).toInt()}h"
             stability < 30.0 -> "${stability.toInt()}d"
-            else -> "${"%.1f".format(stability / 30.0)}mo"
+            else -> "${(stability / 3.0).roundToInt() / 10.0}mo"
         }
 }
 
@@ -146,3 +147,55 @@ enum class FsrsRating(val value: Int) {
         }
     }
 }
+
+data class ReviewCardDisplaySettings(
+    val showTitle: Boolean = true,
+    val showState: Boolean = true,
+    val showCategory: Boolean = true,
+    val showComboTimeline: Boolean = false,
+    val playRate: Float = 1.0f,
+    val loopEnabled: Boolean = false,
+    val showDifficulty: Boolean = true,
+    val showRetrievability: Boolean = false
+)
+
+data class SyncProgress(
+    val totalOperations: Int,
+    val completedOperations: Int,
+    val failedOperations: Int,
+    val currentOperation: String? = null,
+    val isSyncing: Boolean = false,
+    val etaSeconds: Int? = null,
+    val lastSyncTimestamp: Instant? = null
+) {
+    val progress: Float
+        get() = if (totalOperations > 0) completedOperations.toFloat() / totalOperations else 0f
+
+    val isComplete: Boolean
+        get() = totalOperations > 0 && completedOperations + failedOperations >= totalOperations
+
+    val pendingOperations: Int
+        get() = totalOperations - completedOperations - failedOperations
+}
+
+data class ComboStats(
+    val moveCount: Int,
+    val averageRating: Double? = null,
+    val totalReviews: Int = 0,
+    val lastReviewed: Instant? = null,
+    val masteryLevel: Float = 0f,
+    val totalMoves: Int = 0
+) {
+    val reviewEfficiency: Float
+        get() = if (totalMoves > 0 && averageRating != null) 
+            (averageRating.toFloat() / totalMoves) else 0f
+}
+
+data class ProvenanceReport(
+    val totalEvents: Int,
+    val earliestEvent: Instant? = null,
+    val latestEvent: Instant? = null,
+    val eventTypeCounts: Map<String, Int> = emptyMap(),
+    val entityTypeCounts: Map<String, Int> = emptyMap(),
+    val storageSizeBytes: Long = 0
+)

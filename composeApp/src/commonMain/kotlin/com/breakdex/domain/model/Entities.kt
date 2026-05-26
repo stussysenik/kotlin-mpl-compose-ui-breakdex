@@ -79,6 +79,7 @@ data class TrainingSet(
     val name: String,
     val description: String? = null,
     val learningState: String = "NEW",
+    val moveIds: String? = null,
     val createdAt: Instant = Clock.System.now(),
     val updatedAt: Instant = Clock.System.now()
 )
@@ -90,4 +91,122 @@ data class SetItem(
     val itemId: String,
     val position: Int = 0,
     val itemName: String = ""
+)
+
+data class BattleResult(
+    val id: String,
+    val score: Int,
+    val movesReviewed: Int,
+    val difficulty: BattleDifficulty,
+    val longestStreak: Int,
+    val durationSeconds: Int,
+    val completedAt: Instant
+)
+
+data class Lab(
+    val id: String,
+    val name: String,
+    val labType: LabType,
+    val status: LabStatus,
+    val createdAt: Instant,
+    val updatedAt: Instant
+)
+
+data class Milestone(
+    val id: String,
+    val labId: String,
+    val title: String,
+    val completedAt: Instant
+)
+
+data class LabEntry(
+    val id: String,
+    val labId: String,
+    val content: String,
+    val videoPath: String? = null,
+    val createdAt: Instant
+)
+
+data class Achievement(
+    val id: String,
+    val moveId: String,
+    val tier: AchievementTier,
+    val achievedAt: Instant
+)
+
+data class AuraLink(
+    val fromMoveId: String,
+    val toMoveId: String,
+    val affinity: AuraAffinity,
+    val createdAt: Instant
+)
+
+data class AuraPreset(
+    val id: String,
+    val name: String,
+    val isDefault: Boolean = false,
+    val createdAt: Instant
+)
+
+data class AssetManifest(
+    val contentHash: String,
+    val fileSizeBytes: Long,
+    val localPath: String,
+    val mimeType: String,
+    val sourceType: String,
+    val createdAt: Instant
+)
+
+data class AssetCopy(
+    val id: String,
+    val contentHash: String,
+    val provider: String,
+    val remotePath: String? = null,
+    val status: String = "pending",
+    val uploadedAt: Instant? = null
+)
+
+data class SyncProvider(
+    val id: String,
+    val providerType: String,
+    val displayName: String,
+    val enabled: Boolean = true,
+    val configJson: String? = null,
+    val createdAt: Instant
+)
+
+data class SyncOperation(
+    val id: String,
+    val contentHash: String,
+    val operationType: String,
+    val status: String = "pending",
+    val priority: Int = 0,
+    val retryCount: Int = 0,
+    val createdAt: Instant
+)
+
+data class ProvenanceEvent(
+    val id: String,
+    val entityType: String,
+    val entityId: String,
+    val eventType: String,
+    val timestamp: Instant,
+    val metadata: String? = null
+)
+
+data class MoveNoteEntry(
+    val id: String,
+    val moveId: String,
+    val body: String,
+    val createdAt: Instant
+)
+
+data class SyncLog(
+    val id: String,
+    val entityId: String,
+    val entityTable: String,
+    val action: String,
+    val synced: Boolean = false,
+    val videoSynced: Boolean = false,
+    val createdAt: Instant
 )

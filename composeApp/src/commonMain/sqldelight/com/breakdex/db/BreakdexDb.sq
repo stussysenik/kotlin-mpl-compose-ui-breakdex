@@ -81,6 +81,7 @@ CREATE TABLE sets (
     name TEXT NOT NULL,
     description TEXT,
     learning_state TEXT NOT NULL DEFAULT 'NEW',
+    move_ids TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
 );
@@ -122,6 +123,18 @@ SELECT * FROM moves WHERE name LIKE '%' || ? || '%' AND archived_at IS NULL ORDE
 
 countAllMoves:
 SELECT COUNT(*) FROM moves WHERE archived_at IS NULL;
+
+getArchivedMoves:
+SELECT * FROM moves WHERE archived_at IS NOT NULL ORDER BY archived_at DESC;
+
+archiveMove:
+UPDATE moves SET archived_at = ? WHERE id = ?;
+
+restoreMove:
+UPDATE moves SET archived_at = NULL WHERE id = ?;
+
+getMovesByContentHash:
+SELECT * FROM moves WHERE content_hash = ?;
 
 -- Queries: Combos
 getAllCombos:
@@ -207,6 +220,12 @@ insertReview:
 INSERT INTO reviews (id, rating, review_type, move_id, combo_id, entity_id_snapshot, entity_type, entity_display_name, entity_category, fsrs_pre_state, fsrs_post_state, created_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
+countReviewsSince:
+SELECT COUNT(*) FROM reviews WHERE created_at >= ?;
+
+getReviewStreak:
+SELECT DISTINCT (created_at / 86400000) AS streak_day FROM reviews ORDER BY streak_day DESC;
+
 -- Queries: Decks
 getAllDecks:
 SELECT * FROM decks ORDER BY created_at DESC;
@@ -250,11 +269,11 @@ WHERE si.set_id = ?
 ORDER BY si.position;
 
 insertSet:
-INSERT INTO sets (id, name, description, learning_state, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO sets (id, name, description, learning_state, move_ids, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
 
 updateSet:
-UPDATE sets SET name = ?, description = ?, learning_state = ?, updated_at = ?
+UPDATE sets SET name = ?, description = ?, learning_state = ?, move_ids = ?, updated_at = ?
 WHERE id = ?;
 
 deleteSet:
@@ -266,3 +285,482 @@ VALUES (?, ?, ?, ?, ?);
 
 deleteSetItems:
 DELETE FROM set_items WHERE set_id = ?;
+
+searchSets:
+SELECT * FROM sets WHERE name LIKE '%' || ? || '%' ORDER BY updated_at DESC;
+
+-- New tables and queries
+
+CREATE TABLE battle_results (
+    id TEXT NOT NULL PRIMARY KEY,
+    score INTEGER NOT NULL,
+    moves_reviewed INTEGER NOT NULL,
+    difficulty TEXT NOT NULL,
+    longest_streak INTEGER NOT NULL,
+    duration_seconds INTEGER NOT NULL,
+    completed_at INTEGER NOT NULL
+);
+
+CREATE TABLE sync_log (
+    id TEXT NOT NULL PRIMARY KEY,
+    entity_id TEXT NOT NULL,
+    entity_table TEXT NOT NULL,
+    action TEXT NOT NULL,
+synced INTEGER NOT NULL DEFAULT 0,
+    video_synced INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE labs (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    lab_type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE milestones (
+    id TEXT NOT NULL PRIMARY KEY,
+    lab_id TEXT NOT NULL REFERENCES labs(id),
+    title TEXT NOT NULL,
+    completed_at INTEGER
+);
+
+CREATE TABLE lab_moves (
+    lab_id TEXT NOT NULL,
+    move_id TEXT NOT NULL,
+    sequence_index INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (lab_id, move_id)
+);
+
+CREATE TABLE lab_entries (
+    id TEXT NOT NULL PRIMARY KEY,
+    lab_id TEXT NOT NULL REFERENCES labs(id),
+    content TEXT NOT NULL,
+    video_path TEXT,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE achievements (
+    id TEXT NOT NULL PRIMARY KEY,
+    move_id TEXT NOT NULL REFERENCES moves(id),
+    tier TEXT NOT NULL,
+    achieved_at INTEGER NOT NULL
+);
+
+CREATE TABLE aura_links (
+    from_move_id TEXT NOT NULL,
+    to_move_id TEXT NOT NULL,
+    affinity TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (from_move_id, to_move_id)
+);
+
+CREATE TABLE aura_presets (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE asset_manifest (
+    content_hash TEXT NOT NULL PRIMARY KEY,
+    file_size_bytes INTEGER NOT NULL,
+    local_path TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE asset_copies (
+    id TEXT NOT NULL PRIMARY KEY,
+    content_hash TEXT NOT NULL REFERENCES asset_manifest(content_hash),
+    provider TEXT NOT NULL,
+    remote_path TEXT NOT NULL,
+    status TEXT NOT NULL,
+    uploaded_at INTEGER
+);
+
+CREATE TABLE sync_providers (
+    id TEXT NOT NULL PRIMARY KEY,
+    provider_type TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    config_json TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE sync_operations (
+    id TEXT NOT NULL PRIMARY KEY,
+    content_hash TEXT NOT NULL,
+    operation_type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 0,
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE provenance_events (
+    id TEXT NOT NULL PRIMARY KEY,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    timestamp INTEGER NOT NULL,
+    metadata TEXT
+);
+
+CREATE TABLE move_note_entries (
+    id TEXT NOT NULL PRIMARY KEY,
+    move_id TEXT NOT NULL REFERENCES moves(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+-- Indexes for performance
+CREATE INDEX idx_moves_category ON moves(category);
+CREATE INDEX idx_moves_learning_state ON moves(learning_state);
+CREATE INDEX idx_moves_content_hash ON moves(content_hash);
+CREATE INDEX idx_moves_archived ON moves(archived_at);
+CREATE INDEX idx_combo_moves_combo_id ON combo_moves(combo_id);
+CREATE INDEX idx_combo_moves_move_id ON combo_moves(move_id);
+CREATE INDEX idx_fsrs_cards_due ON fsrs_cards(due);
+CREATE INDEX idx_fsrs_cards_state ON fsrs_cards(fsrs_state);
+CREATE INDEX idx_reviews_created_at ON reviews(created_at);
+CREATE INDEX idx_reviews_move_id ON reviews(move_id);
+CREATE INDEX idx_reviews_combo_id ON reviews(combo_id);
+CREATE INDEX idx_deck_moves_deck_id ON deck_moves(deck_id);
+CREATE INDEX idx_sets_updated ON sets(updated_at);
+CREATE INDEX idx_set_items_set_id ON set_items(set_id);
+CREATE INDEX idx_battle_results_completed ON battle_results(completed_at);
+CREATE INDEX idx_sync_log_synced ON sync_log(synced);
+CREATE INDEX idx_sync_log_entity ON sync_log(entity_id, entity_table);
+CREATE INDEX idx_labs_type ON labs(lab_type);
+CREATE INDEX idx_labs_status ON labs(status);
+CREATE INDEX idx_milestones_lab_id ON milestones(lab_id);
+CREATE INDEX idx_lab_entries_lab_id ON lab_entries(lab_id);
+CREATE INDEX idx_achievements_move_id ON achievements(move_id);
+CREATE INDEX idx_achievements_tier ON achievements(tier);
+CREATE INDEX idx_aura_links_from ON aura_links(from_move_id);
+CREATE INDEX idx_aura_links_to ON aura_links(to_move_id);
+CREATE INDEX idx_aura_presets_default ON aura_presets(is_default);
+CREATE INDEX idx_asset_copies_hash ON asset_copies(content_hash);
+CREATE INDEX idx_asset_copies_provider ON asset_copies(provider);
+CREATE INDEX idx_sync_providers_enabled ON sync_providers(enabled);
+CREATE INDEX idx_sync_operations_status_priority ON sync_operations(status, priority);
+CREATE INDEX idx_sync_operations_hash ON sync_operations(content_hash);
+CREATE INDEX idx_provenance_events_entity ON provenance_events(entity_type, entity_id);
+CREATE INDEX idx_provenance_events_timestamp ON provenance_events(timestamp);
+CREATE INDEX idx_move_note_entries_move_id ON move_note_entries(move_id);
+
+-- Queries: Move Note Entries
+insertMoveNoteEntry:
+INSERT INTO move_note_entries (id, move_id, body, created_at)
+VALUES (?, ?, ?, ?);
+
+getAllMoveNoteEntries:
+SELECT * FROM move_note_entries;
+
+getMoveNoteEntryById:
+SELECT * FROM move_note_entries WHERE id = ?;
+
+deleteMoveNoteEntry:
+DELETE FROM move_note_entries WHERE id = ?;
+
+getNotesByMove:
+SELECT * FROM move_note_entries WHERE move_id = ? ORDER BY created_at DESC;
+
+deleteNotesByMove:
+DELETE FROM move_note_entries WHERE move_id = ?;
+
+-- Queries: Battle Results
+insertBattleResult:
+INSERT INTO battle_results (id, score, moves_reviewed, difficulty, longest_streak, duration_seconds, completed_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+getAllBattleResults:
+SELECT * FROM battle_results;
+
+getBattleResultById:
+SELECT * FROM battle_results WHERE id = ?;
+
+deleteBattleResult:
+DELETE FROM battle_results WHERE id = ?;
+
+getRecentBattleResults:
+SELECT * FROM battle_results ORDER BY completed_at DESC LIMIT ?;
+
+getBestScore:
+SELECT MAX(score) FROM battle_results;
+
+-- Queries: Sync Log
+insertSyncLog:
+INSERT INTO sync_log (id, entity_id, entity_table, action, synced, video_synced, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+getAllSyncLog:
+SELECT * FROM sync_log;
+
+getSyncLogById:
+SELECT * FROM sync_log WHERE id = ?;
+
+deleteSyncLog:
+DELETE FROM sync_log WHERE id = ?;
+
+getPendingSyncItems:
+SELECT * FROM sync_log WHERE synced = 0;
+
+markSynced:
+UPDATE sync_log SET synced = 1 WHERE id = ?;
+
+getSyncCount:
+SELECT COUNT(*) FROM sync_log;
+
+-- Queries: Labs
+insertLab:
+INSERT INTO labs (id, name, lab_type, status, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+getAllLabs:
+SELECT * FROM labs;
+
+getLabById:
+SELECT * FROM labs WHERE id = ?;
+
+deleteLab:
+DELETE FROM labs WHERE id = ?;
+
+getLabsByType:
+SELECT * FROM labs WHERE lab_type = ?;
+
+getLabsByStatus:
+SELECT * FROM labs WHERE status = ?;
+
+updateLab:
+UPDATE labs SET name = ?, lab_type = ?, status = ?, updated_at = ? WHERE id = ?;
+
+-- Queries: Milestones
+insertMilestone:
+INSERT INTO milestones (id, lab_id, title, completed_at)
+VALUES (?, ?, ?, ?);
+
+getAllMilestones:
+SELECT * FROM milestones;
+
+getMilestoneById:
+SELECT * FROM milestones WHERE id = ?;
+
+deleteMilestone:
+DELETE FROM milestones WHERE id = ?;
+
+getMilestonesByLab:
+SELECT * FROM milestones WHERE lab_id = ? ORDER BY completed_at;
+
+deleteMilestonesByLab:
+DELETE FROM milestones WHERE lab_id = ?;
+
+-- Queries: Lab Moves
+insertLabMove:
+INSERT INTO lab_moves (lab_id, move_id, sequence_index)
+VALUES (?, ?, ?);
+
+getAllLabMoves:
+SELECT * FROM lab_moves;
+
+deleteLabMove:
+DELETE FROM lab_moves WHERE lab_id = ? AND move_id = ?;
+
+getLabMoves:
+SELECT * FROM lab_moves WHERE lab_id = ? ORDER BY sequence_index;
+
+deleteLabMoves:
+DELETE FROM lab_moves WHERE lab_id = ?;
+
+-- Queries: Lab Entries
+insertLabEntry:
+INSERT INTO lab_entries (id, lab_id, content, video_path, created_at)
+VALUES (?, ?, ?, ?, ?);
+
+getAllLabEntries:
+SELECT * FROM lab_entries;
+
+getLabEntryById:
+SELECT * FROM lab_entries WHERE id = ?;
+
+deleteLabEntry:
+DELETE FROM lab_entries WHERE id = ?;
+
+getEntriesByLab:
+SELECT * FROM lab_entries WHERE lab_id = ? ORDER BY created_at DESC;
+
+deleteEntriesByLab:
+DELETE FROM lab_entries WHERE lab_id = ?;
+
+-- Queries: Achievements
+insertAchievement:
+INSERT INTO achievements (id, move_id, tier, achieved_at)
+VALUES (?, ?, ?, ?);
+
+getAllAchievements:
+SELECT * FROM achievements;
+
+getAchievementById:
+SELECT * FROM achievements WHERE id = ?;
+
+deleteAchievement:
+DELETE FROM achievements WHERE id = ?;
+
+getAchievementsByMove:
+SELECT * FROM achievements WHERE move_id = ? ORDER BY achieved_at;
+
+getAchievementTierCounts:
+SELECT tier, COUNT(*) AS count FROM achievements GROUP BY tier;
+
+-- Queries: Aura Links
+insertAuraLink:
+INSERT INTO aura_links (from_move_id, to_move_id, affinity, created_at)
+VALUES (?, ?, ?, ?);
+
+getAllAuraLinks:
+SELECT * FROM aura_links;
+
+deleteAuraLink:
+DELETE FROM aura_links WHERE from_move_id = ? AND to_move_id = ?;
+
+getOutgoingLinks:
+SELECT * FROM aura_links WHERE from_move_id = ?;
+
+getIncomingLinks:
+SELECT * FROM aura_links WHERE to_move_id = ?;
+
+getLinksByAffinity:
+SELECT * FROM aura_links WHERE affinity = ?;
+
+deleteAuraLinksByFrom:
+DELETE FROM aura_links WHERE from_move_id = ?;
+
+-- Queries: Aura Presets
+insertAuraPreset:
+INSERT INTO aura_presets (id, name, is_default, created_at)
+VALUES (?, ?, ?, ?);
+
+getAllAuraPresets:
+SELECT * FROM aura_presets;
+
+getAuraPresetById:
+SELECT * FROM aura_presets WHERE id = ?;
+
+deleteAuraPreset:
+DELETE FROM aura_presets WHERE id = ?;
+
+getDefaultPreset:
+SELECT * FROM aura_presets WHERE is_default = 1;
+
+-- Queries: Asset Manifest
+insertAssetManifest:
+INSERT INTO asset_manifest (content_hash, file_size_bytes, local_path, mime_type, source_type, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+getAllAssetManifests:
+SELECT * FROM asset_manifest;
+
+getManifestByHash:
+SELECT * FROM asset_manifest WHERE content_hash = ?;
+
+deleteAssetManifest:
+DELETE FROM asset_manifest WHERE content_hash = ?;
+
+countManifest:
+SELECT COUNT(*) FROM asset_manifest;
+
+-- Queries: Asset Copies
+insertAssetCopy:
+INSERT INTO asset_copies (id, content_hash, provider, remote_path, status, uploaded_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+getAllAssetCopies:
+SELECT * FROM asset_copies;
+
+getAssetCopyById:
+SELECT * FROM asset_copies WHERE id = ?;
+
+deleteAssetCopy:
+DELETE FROM asset_copies WHERE id = ?;
+
+getCopiesByHash:
+SELECT * FROM asset_copies WHERE content_hash = ?;
+
+getCopiesByProvider:
+SELECT * FROM asset_copies WHERE provider = ?;
+
+updateCopyStatus:
+UPDATE asset_copies SET status = ? WHERE id = ?;
+
+-- Queries: Sync Providers
+insertSyncProvider:
+INSERT INTO sync_providers (id, provider_type, display_name, enabled, config_json, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+getAllSyncProviders:
+SELECT * FROM sync_providers;
+
+getSyncProviderById:
+SELECT * FROM sync_providers WHERE id = ?;
+
+deleteSyncProvider:
+DELETE FROM sync_providers WHERE id = ?;
+
+getEnabledProviders:
+SELECT * FROM sync_providers WHERE enabled = 1;
+
+updateProviderEnabled:
+UPDATE sync_providers SET enabled = ? WHERE id = ?;
+
+-- Queries: Sync Operations
+insertSyncOperation:
+INSERT INTO sync_operations (id, content_hash, operation_type, status, priority, retry_count, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+getAllSyncOperations:
+SELECT * FROM sync_operations;
+
+getSyncOperationById:
+SELECT * FROM sync_operations WHERE id = ?;
+
+deleteSyncOperation:
+DELETE FROM sync_operations WHERE id = ?;
+
+getPendingOperations:
+SELECT * FROM sync_operations WHERE status = 'pending' ORDER BY priority;
+
+getFailedOperations:
+SELECT * FROM sync_operations WHERE status = 'failed';
+
+incrementRetry:
+UPDATE sync_operations SET retry_count = retry_count + 1 WHERE id = ?;
+
+updateOperationStatus:
+UPDATE sync_operations SET status = ? WHERE id = ?;
+
+-- Queries: Provenance Events
+insertProvenanceEvent:
+INSERT INTO provenance_events (id, entity_type, entity_id, event_type, timestamp, metadata)
+VALUES (?, ?, ?, ?, ?, ?);
+
+getAllProvenanceEvents:
+SELECT * FROM provenance_events;
+
+getProvenanceEventById:
+SELECT * FROM provenance_events WHERE id = ?;
+
+deleteProvenanceEvent:
+DELETE FROM provenance_events WHERE id = ?;
+
+getEventsByEntity:
+SELECT * FROM provenance_events WHERE entity_type = ? AND entity_id = ? ORDER BY timestamp;
+
+getRecentEvents:
+SELECT * FROM provenance_events ORDER BY timestamp DESC LIMIT ?;
+
+pruneEvents:
+DELETE FROM provenance_events WHERE timestamp < ?;

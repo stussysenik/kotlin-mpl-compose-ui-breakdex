@@ -17,6 +17,7 @@ import com.breakdex.design.*
 import com.breakdex.domain.fsrs.FsrsScheduler
 import com.breakdex.domain.model.*
 import com.breakdex.ui.component.*
+import kotlin.math.roundToInt
 import org.koin.compose.koinInject
 
 @Composable
@@ -64,7 +65,7 @@ fun MoveDetailScreen(moveId: String) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         m.name,
-                        style = MaterialTheme.typography.headline.copy(
+                        style = MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -86,7 +87,7 @@ fun MoveDetailScreen(moveId: String) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f),
-                shape = RoundedCornerShape(BreakRadius.lg),
+                shape = RoundedCornerShape(BreakRadius.lg.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -143,7 +144,7 @@ fun MoveDetailScreen(moveId: String) {
                 SectionHeader("Memory Stats")
 
                 Surface(
-                    shape = RoundedCornerShape(BreakRadius.md),
+                    shape = RoundedCornerShape(BreakRadius.md.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp,
                     shadowElevation = 1.dp
@@ -151,7 +152,7 @@ fun MoveDetailScreen(moveId: String) {
                     Column(Modifier.padding(BreakSpacing.md.dp)) {
                         FsrsStatRow("State", coefficients!!.stateLabel)
                         FsrsStatRow("Stability", coefficients!!.stabilityFormatted)
-                        FsrsStatRow("Difficulty", "%.1f".format(coefficients!!.difficulty))
+                        FsrsStatRow("Difficulty", "${(coefficients!!.difficulty * 10).roundToInt() / 10.0}")
                         FsrsStatRow("Retrievability", "${(coefficients!!.retrievability * 100).toInt()}%")
                         FsrsStatRow("Reps", "${coefficients!!.reps}")
                         FsrsStatRow("Lapses", "${coefficients!!.lapses}")
@@ -164,7 +165,7 @@ fun MoveDetailScreen(moveId: String) {
                 Spacer(Modifier.height(BreakSpacing.lg.dp))
                 SectionHeader("Notes")
                 Surface(
-                    shape = RoundedCornerShape(BreakRadius.md),
+                    shape = RoundedCornerShape(BreakRadius.md.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp,
                     shadowElevation = 1.dp
@@ -220,7 +221,7 @@ private fun FsrsStatRow(label: String, value: String) {
 private fun ReviewHistoryRow(review: Review) {
     val color = ratingColor(review.rating)
     Surface(
-        shape = RoundedCornerShape(BreakRadius.sm),
+        shape = RoundedCornerShape(BreakRadius.sm.dp),
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.padding(vertical = 2.dp)
     ) {
@@ -229,7 +230,7 @@ private fun ReviewHistoryRow(review: Review) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(BreakRadius.sm),
+                shape = RoundedCornerShape(BreakRadius.sm.dp),
                 color = color.copy(alpha = 0.12f)
             ) {
                 Text(

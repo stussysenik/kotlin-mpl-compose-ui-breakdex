@@ -1,5 +1,7 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
 package com.breakdex.ui.screen.add
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +27,9 @@ import kotlinx.datetime.Clock
 import org.koin.compose.koinInject
 
 @Composable
-fun AddScreen() {
+fun AddScreen(
+    onNavigateToCreateCombo: () -> Unit = {}
+) {
     val repository = koinInject<BreakdexRepository>()
     val scope = rememberCoroutineScope()
 
@@ -85,7 +89,7 @@ fun AddScreen() {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            shape = RoundedCornerShape(BreakRadius.sm),
+            shape = RoundedCornerShape(BreakRadius.sm.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = BreakColors.accent,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -107,7 +111,7 @@ fun AddScreen() {
                 modifier = Modifier.fillMaxWidth().menuAnchor(),
                 singleLine = true,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showCategoryDropdown) },
-                shape = RoundedCornerShape(BreakRadius.sm),
+                shape = RoundedCornerShape(BreakRadius.sm.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = BreakColors.accent,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -169,7 +173,7 @@ fun AddScreen() {
             placeholder = { Text("Tips, variations, source...") },
             modifier = Modifier.fillMaxWidth().height(120.dp),
             maxLines = 5,
-            shape = RoundedCornerShape(BreakRadius.sm),
+            shape = RoundedCornerShape(BreakRadius.sm.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = BreakColors.accent,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -226,7 +230,7 @@ fun AddScreen() {
 
         // Video placeholder note
         Surface(
-            shape = RoundedCornerShape(BreakRadius.sm),
+            shape = RoundedCornerShape(BreakRadius.sm.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ) {
             Row(
@@ -245,6 +249,51 @@ fun AddScreen() {
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
+                )
+            }
+        }
+
+        Spacer(Modifier.height(BreakSpacing.xl.dp))
+
+        // Create Combo
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onNavigateToCreateCombo() },
+            shape = RoundedCornerShape(BreakRadius.md.dp),
+            color = BreakColors.accent.copy(alpha = 0.06f)
+        ) {
+            Row(
+                modifier = Modifier.padding(BreakSpacing.lg.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Rounded.Layers,
+                    null,
+                    tint = BreakColors.accent,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(Modifier.width(BreakSpacing.md.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Create Combo",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = BreakColors.accent
+                        )
+                    )
+                    Text(
+                        "Combine moves into a sequence",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+                Icon(
+                    Icons.Rounded.ChevronRight,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

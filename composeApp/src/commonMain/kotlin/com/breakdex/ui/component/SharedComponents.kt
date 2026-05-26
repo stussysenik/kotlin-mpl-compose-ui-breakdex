@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breakdex.design.*
 import com.breakdex.domain.model.ReviewRating
+import kotlin.math.roundToInt
 
 @Composable
 fun PrimaryButton(
@@ -26,7 +27,7 @@ fun PrimaryButton(
         onClick = onClick,
         modifier = modifier.height(52.dp),
         enabled = enabled,
-        shape = RoundedCornerShape(BreakRadius.md),
+        shape = RoundedCornerShape(BreakRadius.md.dp),
         colors = buttonColors(variant),
         contentPadding = PaddingValues(horizontal = 24.dp)
     ) {
@@ -45,7 +46,7 @@ fun RatingButtonRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BreakSpacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(BreakSpacing.sm.dp)
     ) {
         ReviewRating.entries.forEach { rating ->
             RatingButton(
@@ -69,7 +70,7 @@ fun RatingButton(
     Button(
         onClick = onClick,
         modifier = modifier.height(56.dp),
-        shape = RoundedCornerShape(BreakRadius.sm),
+        shape = RoundedCornerShape(BreakRadius.sm.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = color.copy(alpha = 0.12f),
             contentColor = color
@@ -110,7 +111,7 @@ fun StatePill(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(BreakRadius.sm),
+        shape = RoundedCornerShape(BreakRadius.sm.dp),
         color = color.copy(alpha = 0.10f)
     ) {
         Text(
@@ -196,6 +197,6 @@ fun formatInterval(days: Double): String = when {
     days < 1.0 / 6.0 -> "${(days * 24 * 60).toInt()}m"
     days < 1.0 -> "${(days * 24).toInt()}h"
     days < 30.0 -> "${days.toInt()}d"
-    days < 365.0 -> "${"%.1f".format(days / 30.0)}mo"
-    else -> "${"%.1f".format(days / 365.0)}y"
+    days < 365.0 -> "${(days / 3.0).roundToInt() / 10.0}mo"
+    else -> "${(days / 36.5).roundToInt() / 10.0}y"
 }

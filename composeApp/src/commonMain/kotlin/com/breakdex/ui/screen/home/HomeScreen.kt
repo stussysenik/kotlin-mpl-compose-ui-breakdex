@@ -32,7 +32,9 @@ data class HomeScreenState(
     val onMoveClick: (String) -> Unit = {},
     val onComboClick: (String) -> Unit = {},
     val onCategoryClick: (String) -> Unit = {},
-    val onStartReview: () -> Unit = {}
+    val onStartReview: () -> Unit = {},
+    val onNavigateToStats: () -> Unit = {},
+    val onNavigateToFlow: () -> Unit = {}
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,20 +57,44 @@ fun HomeContent(
     ) {
         // Header
         item {
-            Text(
-                "Arsenal",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onBackground
-                )
-            )
-            Spacer(Modifier.height(BreakSpacing.xs.dp))
-            Text(
-                "${state.totalCount} moves and combos in your library",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = colorScheme.onSurfaceVariant
-                )
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        "Arsenal",
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onBackground
+                        )
+                    )
+                    Spacer(Modifier.height(BreakSpacing.xs.dp))
+                    Text(
+                        "${state.totalCount} moves and combos in your library",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(onClick = state.onNavigateToStats) {
+                        Icon(
+                            Icons.Rounded.BarChart,
+                            "Stats",
+                            tint = colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = state.onNavigateToFlow) {
+                        Icon(
+                            Icons.Rounded.Hub,
+                            "Flow",
+                            tint = colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
 
         // Due review card
@@ -78,7 +104,7 @@ fun HomeContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { state.onStartReview() },
-                    shape = RoundedCornerShape(BreakRadius.lg),
+                    shape = RoundedCornerShape(BreakRadius.lg.dp),
                     color = BreakColors.accent.copy(alpha = 0.06f),
                     tonalElevation = 0.dp
                 ) {
@@ -96,7 +122,7 @@ fun HomeContent(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 "$state.dueCount due for review",
-                                style = MaterialTheme.typography.title.copy(
+                                style = MaterialTheme.typography.titleLarge.copy(
                                     color = BreakColors.accent,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -165,6 +191,58 @@ fun HomeContent(
             }
         }
 
+        // Quick Actions
+        item { SectionHeader("Quick Actions") }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BreakSpacing.sm.dp)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { state.onNavigateToStats() },
+                    shape = RoundedCornerShape(BreakRadius.md.dp),
+                    color = colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(BreakSpacing.md.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.BarChart,
+                            null,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(BreakSpacing.sm.dp))
+                        Text("Stats", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { state.onNavigateToFlow() },
+                    shape = RoundedCornerShape(BreakRadius.md.dp),
+                    color = colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(BreakSpacing.md.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.Hub,
+                            null,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(BreakSpacing.sm.dp))
+                        Text("Flow", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+
         // Empty state
         if (state.moves.isEmpty() && state.combos.isEmpty()) {
             item {
@@ -191,7 +269,7 @@ private fun MoveRow(move: Move, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(BreakRadius.md),
+        shape = RoundedCornerShape(BreakRadius.md.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         shadowElevation = 1.dp
@@ -228,7 +306,7 @@ private fun ComboRow(combo: Combo, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(BreakRadius.md),
+        shape = RoundedCornerShape(BreakRadius.md.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         shadowElevation = 1.dp
@@ -264,7 +342,9 @@ fun HomeScreen(
     onNavigateToMove: (String) -> Unit = {},
     onNavigateToCombo: (String) -> Unit = {},
     onNavigateToCategory: (String) -> Unit = {},
-    onNavigateToReview: () -> Unit = {}
+    onNavigateToReview: () -> Unit = {},
+    onNavigateToStats: () -> Unit = {},
+    onNavigateToFlow: () -> Unit = {}
 ) {
     val repository = koinInject<BreakdexRepository>()
 
@@ -272,7 +352,9 @@ fun HomeScreen(
     val categories by repository.getAllCategories().collectAsState(initial = emptyList())
     val combos by repository.getAllCombos().collectAsState(initial = emptyList())
     val dueCards by repository.getDueCards().collectAsState(initial = emptyList())
-    val totalCount by repository.countAllMoves().collectAsState(initial = 0L)
+    val scope = rememberCoroutineScope()
+    var totalCount by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) { totalCount = repository.countAllMoves() }
 
     val reviewItems = remember(dueCards) {
         dueCards.map { it.toReviewableItem }
@@ -288,7 +370,9 @@ fun HomeScreen(
         onMoveClick = onNavigateToMove,
         onComboClick = onNavigateToCombo,
         onCategoryClick = onNavigateToCategory,
-        onStartReview = onNavigateToReview
+        onStartReview = onNavigateToReview,
+        onNavigateToStats = onNavigateToStats,
+        onNavigateToFlow = onNavigateToFlow
     )
 
     HomeContent(state = state)

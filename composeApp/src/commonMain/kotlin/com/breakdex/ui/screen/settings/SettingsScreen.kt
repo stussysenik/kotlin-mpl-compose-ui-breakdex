@@ -1,5 +1,6 @@
 package com.breakdex.ui.screen.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,13 +11,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.breakdex.design.*
 import com.breakdex.ui.component.SectionHeader
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(
+    onNavigateToSection: (String) -> Unit = {},
+    onNavigateToAuth: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -47,30 +52,55 @@ fun SettingsScreen() {
         SectionHeader("Learning")
 
         SettingsRow(
-            icon = Icons.Rounded.Settings,
-            title = "FSRS Scheduler",
-            subtitle = "Desired retention: 85%. Learning steps: 10min."
+            icon = Icons.Rounded.Visibility,
+            title = "Viewing Mode",
+            subtitle = "Card display and viewing preferences",
+            onClick = { onNavigateToSection("Viewing Mode") }
+        )
+
+        SettingsRow(
+            icon = Icons.Rounded.TextFields,
+            title = "Font",
+            subtitle = "Typography and text size",
+            onClick = { onNavigateToSection("Font") }
         )
 
         SettingsRow(
             icon = Icons.Rounded.Palette,
-            title = "Appearance",
-            subtitle = "System theme, accent colors"
+            title = "Accent Color",
+            subtitle = "Customize your accent color",
+            onClick = { onNavigateToSection("Accent Color") }
+        )
+
+        SettingsRow(
+            icon = Icons.Rounded.Label,
+            title = "Labels",
+            subtitle = "Manage move and combo labels",
+            onClick = { onNavigateToSection("Labels") }
         )
 
         Spacer(Modifier.height(BreakSpacing.md.dp))
         SectionHeader("Data")
 
         SettingsRow(
-            icon = Icons.Rounded.CloudSync,
-            title = "Cloud Sync",
-            subtitle = "Configure iCloud, Google Drive, or S3"
+            icon = Icons.Rounded.Category,
+            title = "Categories",
+            subtitle = "Manage move categories",
+            onClick = { onNavigateToSection("Categories") }
         )
 
         SettingsRow(
-            icon = Icons.Rounded.Storage,
-            title = "Storage",
-            subtitle = "Manage video files and free space"
+            icon = Icons.Rounded.FileUpload,
+            title = "Export",
+            subtitle = "Export your data",
+            onClick = { onNavigateToSection("Export") }
+        )
+
+        SettingsRow(
+            icon = Icons.Rounded.FileDownload,
+            title = "Import",
+            subtitle = "Import data from backup",
+            onClick = { onNavigateToSection("Import") }
         )
 
         Spacer(Modifier.height(BreakSpacing.md.dp))
@@ -86,16 +116,19 @@ fun SettingsScreen() {
 
 @Composable
 private fun SettingsRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
-    subtitle: String
+    subtitle: String,
+    onClick: () -> Unit = {}
 ) {
     Surface(
-        shape = RoundedCornerShape(BreakRadius.md),
+        modifier = Modifier
+            .padding(vertical = BreakSpacing.xxs.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(BreakRadius.md.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
-        shadowElevation = 1.dp,
-        modifier = Modifier.padding(vertical = BreakSpacing.xxs.dp)
+        shadowElevation = 1.dp
     ) {
         Row(
             modifier = Modifier.padding(BreakSpacing.md.dp),

@@ -1,6 +1,7 @@
 package com.breakdex.ui.screen.review
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,17 +16,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.breakdex.data.BreakdexRepository
+import kotlin.math.roundToInt
 import com.breakdex.design.*
 import com.breakdex.domain.fsrs.FsrsScheduler
 import com.breakdex.domain.model.*
 import com.breakdex.ui.component.*
 import com.benasher44.uuid.uuid4
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import org.koin.compose.koinInject
 
 @Composable
-fun ReviewScreen() {
+fun ReviewScreen(
+    onNavigateToBattle: () -> Unit = {},
+    onNavigateToParty: () -> Unit = {},
+    onNavigateToDecks: () -> Unit = {}
+) {
     val repository = koinInject<BreakdexRepository>()
     val scheduler = koinInject<FsrsScheduler>()
     val scope = rememberCoroutineScope()
@@ -47,12 +54,19 @@ fun ReviewScreen() {
     LaunchedEffect(currentIndex) {
         if (items.isNotEmpty() && currentIndex < items.size) {
             val item = items[currentIndex]
-            try {
+            kotlinx.coroutines.withContext(Dispatchers.Default) {
                 val card = repository.ensureCard(item.item.entityId, item.item.entityType)
                 val previews = scheduler.previewIntervals(card)
-                intervals = previews.mapValues { (_, days) -> formatInterval(days) }
-            } catch (_: Exception) {
-                intervals = null
+                intervals = previews.mapValues { e ->
+                    val d = e.value
+                    when {
+                        d < 1.0 / 24.0 -> "<1m"
+                        d < 1.0 / 6.0 -> "${(d * 24 * 60).toInt()}m"
+                        d < 1.0 -> "${(d * 24).toInt()}h"
+                        d < 30.0 -> "${d.toInt()}d"
+                        else -> "${(d / 3.0).roundToInt() / 10.0}mo"
+                    }
+                }
             }
         }
     }
@@ -111,6 +125,93 @@ fun ReviewScreen() {
                     )
                 }
             }
+
+            item { SectionHeader("Quick Actions") }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(BreakSpacing.sm.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onNavigateToBattle() },
+                        shape = RoundedCornerShape(BreakRadius.md.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(BreakSpacing.md.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Rounded.SportsKabaddi,
+                                null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.height(BreakSpacing.xxs.dp))
+                            Text(
+                                "Battle Mode",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onNavigateToParty() },
+                        shape = RoundedCornerShape(BreakRadius.md.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(BreakSpacing.md.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Rounded.Casino,
+                                null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.height(BreakSpacing.xxs.dp))
+                            Text(
+                                "Party Mode",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onNavigateToDecks() },
+                        shape = RoundedCornerShape(BreakRadius.md.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(BreakSpacing.md.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Rounded.Folder,
+                                null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.height(BreakSpacing.xxs.dp))
+                            Text(
+                                "Decks",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
+                    }
+                }
+            }
         }
     } else if (completed) {
         Column(
@@ -128,7 +229,7 @@ fun ReviewScreen() {
                 }
             }
             Spacer(Modifier.height(BreakSpacing.lg.dp))
-            Text("Great work!", style = MaterialTheme.typography.headline.copy(fontWeight = FontWeight.Bold))
+            Text("Great work!", style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold))
             Spacer(Modifier.height(BreakSpacing.sm.dp))
             Text("All ${items.size} cards reviewed", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             Spacer(Modifier.height(BreakSpacing.xl.dp))
@@ -171,7 +272,7 @@ fun ReviewScreen() {
 
             Surface(
                 modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f).weight(4f),
-                shape = RoundedCornerShape(BreakRadius.lg),
+                shape = RoundedCornerShape(BreakRadius.lg.dp),
                 color = colorScheme.surfaceVariant,
                 tonalElevation = 0.dp,
                 shadowElevation = 2.dp
@@ -184,7 +285,7 @@ fun ReviewScreen() {
                         )
                         Spacer(Modifier.height(BreakSpacing.md.dp))
                         Text(item.item.displayName,
-                            style = MaterialTheme.typography.headline.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = colorScheme.onSurface))
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = colorScheme.onSurface))
                         if (item.item.category != null) {
                             Spacer(Modifier.height(BreakSpacing.xs.dp))
                             Text(item.item.category!!, style = MaterialTheme.typography.bodySmall.copy(color = colorScheme.onSurfaceVariant))

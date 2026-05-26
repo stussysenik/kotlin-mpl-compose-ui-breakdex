@@ -69,3 +69,77 @@ enum class FsrsState(val value: Int) {
         }
     }
 }
+
+enum class BattleDifficulty(val displayText: String, val dbValue: String) {
+    EASY("Easy", "EASY"), MEDIUM("Medium", "MEDIUM"), HARD("Hard", "HARD");
+
+    companion object {
+        fun fromString(value: String): BattleDifficulty = when (value) {
+            "MEDIUM" -> MEDIUM
+            "HARD" -> HARD
+            else -> EASY
+        }
+    }
+}
+
+enum class LabType(val dbValue: String) {
+    PROJECT("PROJECT"), SET("SET");
+
+    companion object {
+        fun fromString(value: String): LabType = when (value) {
+            "SET" -> SET
+            else -> PROJECT
+        }
+    }
+}
+
+enum class LabStatus(val dbValue: String) {
+    IDEA("IDEA"), ATTEMPTING("ATTEMPTING"), LANDED("LANDED"), CLEAN("CLEAN");
+
+    companion object {
+        fun fromString(value: String): LabStatus = when (value) {
+            "ATTEMPTING" -> ATTEMPTING
+            "LANDED" -> LANDED
+            "CLEAN" -> CLEAN
+            else -> IDEA
+        }
+    }
+}
+
+enum class AchievementTier(val displayText: String, val dbValue: String) {
+    SEED("Seed", "SEED"), SPROUTING("Sprouting", "SPROUTING"),
+    GROWING("Growing", "GROWING"), MASTERED("Mastered", "MASTERED");
+
+    companion object {
+        fun fromString(value: String): AchievementTier = when (value) {
+            "SPROUTING" -> SPROUTING
+            "GROWING" -> GROWING
+            "MASTERED" -> MASTERED
+            else -> SEED
+        }
+    }
+}
+
+enum class AuraAffinity(val displayText: String, val dbValue: String) {
+    NATURAL("Natural", "NATURAL"), POSSIBLE("Possible", "POSSIBLE"),
+    STRETCH("Stretch", "STRETCH");
+
+    companion object {
+        fun fromString(value: String): AuraAffinity = when (value) {
+            "POSSIBLE" -> POSSIBLE
+            "STRETCH" -> STRETCH
+            else -> NATURAL
+        }
+    }
+}
+
+enum class ViewingMode { BLUE, MARKER }
+
+enum class FontChoice(val displayName: String) {
+    INTER("Inter"), OUTFIT("Outfit"), POPPINS("Poppins"),
+    SPACE_MONO("Space Mono"), JETBRAINS_MONO("JetBrains Mono"), SYSTEM("System")
+}
+
+enum class SyncOperationType { CREATE, UPDATE, DELETE, UPLOAD, DOWNLOAD }
+
+enum class SyncOperationStatus { PENDING, IN_PROGRESS, COMPLETED, FAILED }

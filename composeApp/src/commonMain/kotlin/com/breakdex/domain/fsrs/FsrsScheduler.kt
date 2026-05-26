@@ -71,9 +71,8 @@ class FsrsScheduler(
                 )
                 newDifficulty = minOf(10.0, maxOf(1.0, card.difficulty + w[4]))
                 val stepDays = relearningSteps.firstOrNull() ?: (10.0 / 1440.0)
-                newDue = reviewTime.plus(
-                    (stepDays * 24 * 60 * 60 * 1000).roundToLong(),
-                    kotlinx.datetime.DateTimeUnit.MILLISECOND
+                newDue = Instant.fromEpochMilliseconds(
+                    reviewTime.toEpochMilliseconds() + (stepDays * 24 * 60 * 60 * 1000).roundToLong()
                 )
             }
             else -> {
@@ -108,9 +107,8 @@ class FsrsScheduler(
                 val intervalDays = computeInterval(newStability)
                 val fuzzed = if (enableFuzzing) fuzz(intervalDays) else intervalDays
                 val cappedInterval = minOf(fuzzed, maximumInterval.toDouble())
-                newDue = reviewTime.plus(
-                    (cappedInterval * 24 * 60 * 60 * 1000).roundToLong(),
-                    kotlinx.datetime.DateTimeUnit.MILLISECOND
+                newDue = Instant.fromEpochMilliseconds(
+                    reviewTime.toEpochMilliseconds() + (cappedInterval * 24 * 60 * 60 * 1000).roundToLong()
                 )
             }
         }
@@ -143,9 +141,8 @@ class FsrsScheduler(
     fun initCard(entityId: String, entityType: String = "move"): FsrsCard {
         val now = Clock.System.now()
         val stepDays = learningSteps.firstOrNull() ?: (10.0 / 1440.0)
-        val due = now.plus(
-            (stepDays * 24 * 60 * 60 * 1000).roundToLong(),
-            kotlinx.datetime.DateTimeUnit.MILLISECOND
+        val due = Instant.fromEpochMilliseconds(
+            now.toEpochMilliseconds() + (stepDays * 24 * 60 * 60 * 1000).roundToLong()
         )
         return FsrsCard(
             entityId = entityId,
@@ -192,7 +189,7 @@ class FsrsScheduler(
     }
 
     private fun fuzz(interval: Double): Double {
-        val generator = Random(System.currentTimeMillis().toInt())
+        val generator = Random(Clock.System.now().toEpochMilliseconds().toInt())
         return interval * (0.95 + generator.nextDouble() * 0.10)
     }
 }

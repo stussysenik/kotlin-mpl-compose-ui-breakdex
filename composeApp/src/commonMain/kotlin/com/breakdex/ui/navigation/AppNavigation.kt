@@ -1,7 +1,14 @@
 package com.breakdex.ui.navigation
 
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import cafe.adriel.voyager.navigator.tab.CurrentTab
+import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
+import cafe.adriel.voyager.navigator.tab.Tab as VoyagerTab
+import cafe.adriel.voyager.navigator.tab.TabNavigator as VoyagerTabNavigator
+import cafe.adriel.voyager.navigator.tab.TabOptions
 import cafe.adriel.voyager.transitions.SlideTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,7 +31,9 @@ import com.breakdex.ui.screen.settings.SettingsScreen
 sealed class BreakTab(
     val title: String,
     val icon: @Composable () -> Unit
-) : Tab {
+) : VoyagerTab {
+    override val options @Composable get() = remember { TabOptions(index = 0u, title = title) }
+
     data object Home : BreakTab("Arsenal", { Icon(Icons.Rounded.GridView, null) })
     data object Add : BreakTab("Add", { Icon(Icons.Rounded.Add, null) })
     data object Review : BreakTab("Drill", { Icon(Icons.Rounded.Loop, null) })
@@ -32,21 +41,22 @@ sealed class BreakTab(
 
     @Composable
     override fun Content() {
-        val navigator = LocalTabNavigator.current
-        val screen = when (navigator.current) {
+        val screen = when (this) {
             is Home -> HomeScreen()
             is Add -> AddScreen()
             is Review -> ReviewScreen()
             is Settings -> SettingsScreen()
             else -> HomeScreen()
         }
-        screen.Content()
+        Navigator(screen as Screen) { navigator ->
+            SlideTransition(navigator)
+        }
     }
 }
 
 @Composable
 fun AppNavigation() {
-    TabNavigator(BreakTab.Home) { tabNavigator ->
+    VoyagerTabNavigator(BreakTab.Home) { tabNavigator ->
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
