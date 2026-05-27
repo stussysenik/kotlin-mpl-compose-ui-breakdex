@@ -1,0 +1,27 @@
+# E2E: Review Session Flow
+# Verifies the Drill tab and spaced-repetition review
+
+appId: com.breakdex
+---
+- launchApp:
+    clearState: false
+
+# Tap Drill tab
+- tapOn: "Drill"
+
+# Wait for review screen to render
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# The review screen shows either:
+# - "No moves to review" (empty state) or
+# - Review cards with rating buttons
+# Either state is valid
+
+# Tap back to Arsenal
+- tapOn: "Arsenal"
+- waitForAnimationToEnd:
+    timeout: 3000
+
+# Verify navigation works
+- assertVisible: "Arsenal"

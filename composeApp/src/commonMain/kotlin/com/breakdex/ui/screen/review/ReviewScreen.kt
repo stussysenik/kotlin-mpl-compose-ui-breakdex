@@ -43,6 +43,8 @@ fun ReviewScreen(
     var completed by remember { mutableStateOf(false) }
     var assessmentVisible by remember { mutableStateOf(false) }
     var intervals by remember { mutableStateOf<Map<ReviewRating, String>?>(null) }
+    var showStatePicker by remember { mutableStateOf(false) }
+    var showVideoPicker by remember { mutableStateOf(false) }
 
     val dueCards by repository.getDueCards().collectAsState(initial = emptyList())
     val reviewItems = remember(dueCards) { dueCards.map { it.toReviewableItem } }
@@ -295,6 +297,74 @@ fun ReviewScreen(
                     }
                 }
             }
+
+            Spacer(Modifier.height(BreakSpacing.sm.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                TextButton(onClick = { showStatePicker = true }) {
+                    Icon(Icons.Rounded.Label, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("State", style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(onClick = { showVideoPicker = true }) {
+                    Icon(Icons.Rounded.Videocam, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Video", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+
+            if (showStatePicker) {
+                AlertDialog(
+                    onDismissRequest = { showStatePicker = false },
+                    title = { Text("Set Learning State", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(BreakSpacing.sm.dp)) {
+                            Text("Manually override the learning state for \"${item.item.displayName}\"")
+                            LearningState.entries.forEach { state ->
+                                Surface(
+                                    onClick = {
+                                        scope.launch {
+                                            if (item.item is ReviewableMove) {
+                                                val move = (item.item as ReviewableMove).move
+                                                repository.updateMove(move.copy(learningState = state))
+                                            }
+                                        }
+                                        showStatePicker = false
+                                    },
+                                    shape = RoundedCornerShape(BreakRadius.sm.dp),
+                                    color = colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(BreakSpacing.sm.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StatePill(state = state)
+                                        Spacer(Modifier.weight(1f))
+                                        if (item.learningState == state) {
+                                            Icon(Icons.Rounded.Check, null, tint = colorScheme.primary, modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showStatePicker = false }) { Text("Cancel") }
+                    }
+                )
+            }
+
+            VideoPickerSheet(
+                visible = showVideoPicker,
+                onDismiss = { showVideoPicker = false },
+                onSourceSelected = { source ->
+                    showVideoPicker = false
+                }
+            )
 
             Spacer(Modifier.weight(1f))
 

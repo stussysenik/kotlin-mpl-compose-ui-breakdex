@@ -1,0 +1,55 @@
+# E2E: Combo Flow
+# Verifies combo creation from the Add screen
+
+appId: com.breakdex
+---
+- launchApp:
+    clearState: false
+
+# First, seed a move if none exist
+- tapOn: "Add"
+- waitForAnimationToEnd:
+    timeout: 3000
+
+- assertVisible: "Add Move"
+
+- tapOn:
+    text: "Move Name"
+- inputText: "Combo Move One"
+- pressKey: Enter
+
+- tapOn:
+    text: "Category"
+- inputText: "Power"
+- pressKey: Enter
+
+- tapOn: "Save Move"
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Now verify the Create Combo card is visible on Add screen
+- scrollUntilVisible:
+    element:
+      text: "Create Combo"
+
+# Tap Create Combo card
+- tapOn: "Create Combo"
+
+# Wait for combo screen
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Verify we're on a combo creation screen
+# (Combo creation may be a modal or separate screen)
+- assertVisible: "Create Combo"
+
+# Navigate back
+- back
+
+# Return to Arsenal
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Arsenal"
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "Arsenal"

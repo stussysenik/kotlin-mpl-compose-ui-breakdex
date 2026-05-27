@@ -41,17 +41,37 @@ sealed class BreakTab(
 
     @Composable
     override fun Content() {
-        val screen = when (this) {
-            is Home -> HomeScreen()
-            is Add -> AddScreen()
-            is Review -> ReviewScreen()
-            is Settings -> SettingsScreen()
-            else -> HomeScreen()
+        val screen: Screen = when (this) {
+            is Home -> HomeTabScreen
+            is Add -> AddTabScreen
+            is Review -> ReviewTabScreen
+            is Settings -> SettingsTabScreen
+            else -> HomeTabScreen
         }
-        Navigator(screen as Screen) { navigator ->
+        Navigator(screen) { navigator ->
             SlideTransition(navigator)
         }
     }
+}
+
+private object HomeTabScreen : Screen {
+    @Composable
+    override fun Content() { HomeScreen() }
+}
+
+private object AddTabScreen : Screen {
+    @Composable
+    override fun Content() { AddScreen() }
+}
+
+private object ReviewTabScreen : Screen {
+    @Composable
+    override fun Content() { ReviewScreen() }
+}
+
+private object SettingsTabScreen : Screen {
+    @Composable
+    override fun Content() { SettingsScreen() }
 }
 
 @Composable

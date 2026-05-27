@@ -77,23 +77,23 @@
 
 ## 6. Screen Implementation
 
-- [ ] 6.1 Implement BattleScreen (timer ring, streak counter, score, difficulty selection, results)
-- [ ] 6.2 Implement PartyScreen (shake-to-discover, decelerating cycle, spring reveal, lockout)
-- [ ] 6.3 Implement FlowScreen (canvas graph, focus mode, cluster inspection, aura presets)
-- [ ] 6.4 Implement LabScreen (kanban board, project list, set builder, milestone list, achievement garden)
-- [ ] 6.5 Implement LabDetailScreen (per-lab view with entries, milestones, moves)
-- [ ] 6.6 Implement StatsScreen (heatmap calendar, due card summary, progress explorer, top moves)
-- [ ] 6.7 Implement ComboListScreen (combo grid/list with search)
-- [ ] 6.8 Implement ComboDetailScreen (step timeline, video, edit/delete)
-- [ ] 6.9 Implement AuthScreen (email/password sign-in, register, logout)
-- [ ] 6.10 Implement VideoEditorScreen (trim, speed, aspect ratio, rotation)
-- [ ] 6.11 Implement MoveAnalysisScreen (pose overlay, 3D skeleton)
-- [ ] 6.12 Implement extended Settings screens (categories, sync status, free space, recently deleted)
-- [ ] 6.13 Implement CreateComboScreen (move selector with drag-to-order)
-- [ ] 6.14 Implement SyncOnboardingCard
-- [ ] 6.15 Implement video repick from within review card
-- [ ] 6.16 Implement state picker sheet in review
-- [ ] 6.17 Implement schedule review screen (manual override)
+- [x] 6.1 Implement BattleScreen (timer ring, streak counter, score, difficulty selection, results)
+- [x] 6.2 Implement PartyScreen (shake-to-discover, decelerating cycle, spring reveal, lockout)
+- [x] 6.3 Implement FlowScreen (canvas graph, focus mode, cluster inspection, aura presets)
+- [x] 6.4 Implement LabScreen (kanban board, project list, set builder, milestone list, achievement garden)
+- [x] 6.5 Implement LabDetailScreen (per-lab view with entries, milestones, moves)
+- [x] 6.6 Implement StatsScreen (heatmap calendar, due card summary, progress explorer, top moves)
+- [x] 6.7 Implement ComboListScreen (combo grid/list with search)
+- [x] 6.8 Implement ComboDetailScreen (step timeline, video, edit/delete)
+- [x] 6.9 Implement AuthScreen (email/password sign-in, register, logout)
+- [x] 6.10 Implement VideoEditorScreen (trim, speed, aspect ratio, rotation)
+- [x] 6.11 Implement MoveAnalysisScreen (pose overlay, 3D skeleton)
+- [x] 6.12 Implement extended Settings screens (categories, sync status, free space, recently deleted)
+- [x] 6.13 Implement CreateComboScreen (move selector with drag-to-order)
+- [x] 6.14 Implement SyncOnboardingCard
+- [x] 6.15 Implement video repick from within review card
+- [x] 6.16 Implement state picker sheet in review
+- [x] 6.17 Implement schedule review screen (manual override)
 
 ## 7. Shared Widgets
 

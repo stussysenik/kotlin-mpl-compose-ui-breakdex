@@ -1,0 +1,34 @@
+# E2E: Home Screen — Arsenal Tab
+# Verifies the Arsenal tab renders correctly with core UI elements
+
+appId: com.breakdex
+---
+- launchApp:
+    clearState: false
+
+# Wait for app to fully render
+- waitForAnimationToEnd:
+    timeout: 10000
+
+# Verify Arsenal heading is visible (header text in HomeScreen)
+- assertVisible: "Arsenal"
+
+# Verify bottom navigation tabs exist
+- assertVisible: "Add"
+- assertVisible: "Drill"
+- assertVisible: "Settings"
+
+# Tap Settings tab
+- tapOn: "Settings"
+
+# Wait for settings to render
+- waitForAnimationToEnd:
+    timeout: 3000
+
+# Tap Arsenal to go back
+- tapOn: "Arsenal"
+
+# Verify we're back on home
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "Arsenal"

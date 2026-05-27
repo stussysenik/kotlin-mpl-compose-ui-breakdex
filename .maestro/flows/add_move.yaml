@@ -1,0 +1,48 @@
+# E2E: Add Move Flow
+# Verifies move creation from the Add tab
+
+appId: com.breakdex
+---
+- launchApp:
+    clearState: false
+
+# Tap Add tab
+- tapOn: "Add"
+
+# Wait for form to render
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Verify form elements are visible
+- assertVisible: "Add Move"
+
+# Type a move name
+- tapOn:
+    text: "Move Name"
+- inputText: "Test Windmill"
+- pressKey: Enter
+
+# Type a category
+- tapOn:
+    text: "Category"
+- inputText: "Power"
+- pressKey: Enter
+
+# Set count (tap 4th star)
+# Note: Stars are icon-based, use position if text fails
+- assertVisible: "Save Move"
+
+# Tap Save Move
+- tapOn: "Save Move"
+
+# Wait for save
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Navigate to Arsenal to verify move was added
+- tapOn: "Arsenal"
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Verify the move appears (should show name in move list)
+- assertVisible: "Test Windmill"
