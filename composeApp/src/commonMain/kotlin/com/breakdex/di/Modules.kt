@@ -15,7 +15,7 @@ import org.koin.dsl.module
 val appModule = module {
     single { FsrsScheduler() }
     single { BreakdexDb(get<DriverFactory>().create()) }
-    single { BreakdexDb(get<DriverFactory>().create()).breakdexDbQueries }
+    single { get<BreakdexDb>().breakdexDbQueries }
     single { MovesDao(get()) }
     single { CombosDao(get()) }
     single { ReviewsDao(get()) }
